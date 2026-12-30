@@ -1,71 +1,67 @@
-/**
- * Centralized environment variable validation.
- * Import this module early to fail fast on misconfiguration.
- */
+import { defineScopes, EnvValidationError, isServer, type VarsInput } from "jimkit-env";
+import { z } from "zod";
 
-function requireUrl(name: string, required: boolean = true): string | undefined {
-  const value = process.env[name];
+const required = z.string().min(1);
+const url = z
+  .string()
+  .startsWith("http", "Must include protocol (https://)")
+  .transform((value) => value.replace(/\/$/, ""));
+const blank = z.literal("").transform(() => undefined);
 
-  if (!value) {
-    if (required && process.env.NODE_ENV === "production") {
-      throw new Error(`${name} environment variable is required in production`);
-    }
-    return undefined;
-  }
+const server = () => {
+  // authkit reads these from process.env itself.
+  const auth = z.object({
+    WORKOS_CLIENT_ID: z.string().optional(),
+    WORKOS_API_KEY: z.string().optional(),
+    WORKOS_COOKIE_PASSWORD: z.string().optional(),
+    NEXT_PUBLIC_WORKOS_REDIRECT_URI: z.string().optional(),
+  });
+  const storage = z.discriminatedUnion("STORAGE_MODE", [
+    z.object({ STORAGE_MODE: z.literal("local").optional().default("local") }),
+    z.object({
+      STORAGE_MODE: z.literal("r2"),
+      R2_ACCOUNT_ID: required,
+      R2_ACCESS_KEY_ID: required,
+      R2_SECRET_ACCESS_KEY: required,
+      R2_BUCKET_NAME: required,
+      R2_PUBLIC_URL: url,
+    }),
+  ]);
+  const database = z.discriminatedUnion("DATABASE_MODE", [
+    // TURSO_URL can still point at a file somewhere else, as the Docker image does.
+    z.object({
+      DATABASE_MODE: z.literal("local").optional().default("local"),
+      TURSO_URL: z.string().optional(),
+      TURSO_AUTH_TOKEN: z.string().optional(),
+    }),
+    z.object({ DATABASE_MODE: z.literal("turso"), TURSO_URL: required, TURSO_AUTH_TOKEN: required }),
+  ]);
 
-  if (!value.startsWith("http")) {
-    throw new Error(`${name} must include protocol (https://)`);
-  }
-
-  return value.replace(/\/$/, ""); // Strip trailing slash
-}
-
-function require(name: string): string {
-  const value = process.env[name];
-  if (!value && process.env.NODE_ENV === "production") {
-    throw new Error(`${name} environment variable is required`);
-  }
-  return value ?? "";
-}
-
-export const env = {
-  BASE_URL: requireUrl("BASE_URL")!,
-  R2_PUBLIC_URL: requireUrl("R2_PUBLIC_URL", false),
-
-  R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID,
-  R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
-  R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
-  R2_BUCKET_NAME: process.env.R2_BUCKET_NAME,
-
-  TURSO_URL: process.env.TURSO_URL,
-  TURSO_AUTH_TOKEN: process.env.TURSO_AUTH_TOKEN,
-
-  CLAIM_SECRET: require("CLAIM_SECRET"),
-
-  isProduction: process.env.NODE_ENV === "production",
-
-  get isR2Configured() {
-    return !!(
-      this.R2_ACCOUNT_ID &&
-      this.R2_ACCESS_KEY_ID &&
-      this.R2_SECRET_ACCESS_KEY &&
-      this.R2_BUCKET_NAME
-    );
-  },
-
-  get isTursoConfigured() {
-    return !!(this.TURSO_URL && this.TURSO_AUTH_TOKEN);
-  },
+  const services = auth.and(storage).and(database);
+  return {
+    production: z.object({ BASE_URL: url, CLAIM_SECRET: required }).and(services),
+    development: z
+      .object({ BASE_URL: blank.or(url).optional(), CLAIM_SECRET: z.string().default("") })
+      .and(services),
+  };
 };
 
-if (env.isProduction && !env.isR2Configured) {
-  throw new Error("R2 storage must be configured in production");
+const mode = process.env.NODE_ENV === "production" ? "production" : "development";
+
+export const { load, loadSafe } = defineScopes(
+  { server: typeof window === "undefined" && isServer && server },
+  { mode }
+);
+
+export type ProductionVars = VarsInput<typeof load, "production">;
+
+const result = loadSafe("server");
+if (!result.success) {
+  const { error } = result;
+  throw error instanceof EnvValidationError
+    ? new Error(`Invalid environment variables\n${z.prettifyError(error)}`)
+    : error;
 }
 
-if (env.isR2Configured && !env.R2_PUBLIC_URL) {
-  throw new Error("R2_PUBLIC_URL is required when R2 storage is configured");
-}
-
-if (env.isProduction && !env.isTursoConfigured) {
-  throw new Error("Turso database must be configured in production");
-}
+export const env = result.data;
+export type Env = typeof env;
