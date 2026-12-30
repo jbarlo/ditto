@@ -2,6 +2,7 @@ import {
   S3Client,
   PutObjectCommand,
   GetObjectCommand,
+  NoSuchKey,
   DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
 import type { Env } from "../env";
@@ -54,8 +55,9 @@ export class R2ImageStorage implements ImageStorage {
       if (!response.Body) return null;
       const bytes = await response.Body.transformToByteArray();
       return Buffer.from(bytes);
-    } catch {
-      return null;
+    } catch (error) {
+      if (error instanceof NoSuchKey) return null;
+      throw error;
     }
   }
 

@@ -17,8 +17,9 @@ export class LocalImageStorage implements ImageStorage {
     const filename = `${id}.png`;
     try {
       return await readFile(join(UPLOADS_DIR, filename));
-    } catch {
-      return null;
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") return null;
+      throw error;
     }
   }
 
