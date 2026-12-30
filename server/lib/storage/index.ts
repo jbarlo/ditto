@@ -6,7 +6,7 @@ import type { ImageStorage } from "./types";
 export type { ImageStorage } from "./types";
 
 export function createImageStorage(): ImageStorage {
-  return env.storageMode === "r2" ? new R2ImageStorage() : new LocalImageStorage();
+  return env.STORAGE_MODE === "r2" ? new R2ImageStorage(env) : new LocalImageStorage();
 }
 
 export const imageStorage = createImageStorage();

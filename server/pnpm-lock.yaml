@@ -163,9 +163,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  '@libsql/client@0.15.15':
-    hash: dd83a680342f5873808cd39ad7aded07d7ab47f4a65b48dbcefbf0164a8b283b
-    path: patches/@libsql__client@0.15.15.patch
+  '@libsql/client@0.15.15': dd83a680342f5873808cd39ad7aded07d7ab47f4a65b48dbcefbf0164a8b283b
 
 importers:
 
@@ -198,6 +196,9 @@ importers:
       drizzle-orm:
         specifier: ^0.44.0
         version: 0.44.7(@libsql/client@0.15.15(patch_hash=dd83a680342f5873808cd39ad7aded07d7ab47f4a65b48dbcefbf0164a8b283b))(gel@2.2.0)
+      jimkit-env:
+        specifier: ^0.9.1
+        version: 0.9.1(zod@4.3.5)
       lodash-es:
         specifier: ^4.17.23
         version: 4.17.23
@@ -2072,6 +2073,10 @@ packages:
   dijkstrajs@1.0.3:
     resolution: {integrity: sha512-qiSlmBq9+BCdCA/L46dw8Uy93mloxsPSbwnm5yrKn2vMPiy8KyAskTF6zuV/j5BMsmOGZDPs7KjU+mjb670kfA==}
 
+  dotenv@17.4.2:
+    resolution: {integrity: sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw==}
+    engines: {node: '>=12'}
+
   drizzle-kit@0.30.6:
     resolution: {integrity: sha512-U4wWit0fyZuGuP7iNmRleQyK2V8wCuv57vf5l3MnG4z4fzNTjY/U13M8owyQ5RavqvqxBifWORaR3wIUzlN64g==}
     hasBin: true
@@ -2340,6 +2345,11 @@ packages:
   isexe@3.1.1:
     resolution: {integrity: sha512-LpB/54B+/2J5hqQ7imZHfdU31OlgQqx7ZicVlkm9kzg9/w8GKLEcFfJl/t7DCEDueOyBAD6zCCwTO6Fzs0NoEQ==}
     engines: {node: '>=16'}
+
+  jimkit-env@0.9.1:
+    resolution: {integrity: sha512-VSjqSoqjPxSTjVHiQcS/2+HocIBNKES+sHGw2x3XQeMZ7AeQCYR0I7czRfvqiXc04ZL9ylsPNFLNLuRgaUTAgA==}
+    peerDependencies:
+      zod: ^4.0.0
 
   jose@5.10.0:
     resolution: {integrity: sha512-s+3Al/p9g32Iq+oqXxkW//7jk2Vig6FF1CFqzVXoTUXt2qz89YWbL+OwS17NFYEvxC35n0FKeGO2LGYSxeM2Gg==}
@@ -4673,6 +4683,8 @@ snapshots:
 
   dijkstrajs@1.0.3: {}
 
+  dotenv@17.4.2: {}
+
   drizzle-kit@0.30.6:
     dependencies:
       '@drizzle-team/brocli': 0.10.2
@@ -4937,6 +4949,11 @@ snapshots:
   is-what@5.5.0: {}
 
   isexe@3.1.1: {}
+
+  jimkit-env@0.9.1(zod@4.3.5):
+    dependencies:
+      dotenv: 17.4.2
+      zod: 4.3.5
 
   jose@5.10.0: {}
 

@@ -6,7 +6,7 @@ export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (env.storageMode !== "local") {
+  if (env.STORAGE_MODE !== "local") {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
